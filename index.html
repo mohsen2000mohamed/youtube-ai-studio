@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>استوديو يوتيوب الذكي — من الفكرة إلى النشر</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #1a2338;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #ef4444;
+      --accent-2: #3b82f6;
+      --border: #25304a;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header {
+      background: linear-gradient(135deg, #111827, #1f2937);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 0.85rem; }
+    .container { max-width: 1140px; margin: 20px auto; padding: 0 14px 48px; }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: 8px; margin-bottom: 18px; }
+    @media (max-width: 720px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
+    .tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.9rem;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    label { display: block; margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; }
+    input[type="text"], textarea, select {
+      width: 100%; background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 0.95rem; margin-bottom: 12px;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    .btn {
+      background: var(--accent-2); color: #fff; border: none; padding: 10px 15px;
+      border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 0.9rem; margin: 0 0 8px 6px;
+    }
+    .btn.primary { background: var(--accent); }
+    .btn.success { background: var(--success); }
+    .btn.secondary { background: var(--card-2); border: 1px solid var(--border); }
+    .box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 10px; }
+    .waveform { display: flex; align-items: center; justify-content: center; gap: 5px; height: 52px; margin: 12px 0; }
+    .bar { width: 6px; height: 12px; background: var(--accent); border-radius: 4px; }
+    .playing .bar { animation: pulse 0.7s infinite ease-in-out alternate; }
+    @keyframes pulse { from { height: 10px; opacity: 0.5; } to { height: 46px; opacity: 1; } }
+    .video-stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #050814;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px 24px 68px; text-align: center;
+    }
+    .subtitle-box {
+      position: absolute; bottom: 14px; left: 4%; right: 4%;
+      background: rgba(0,0,0,0.82); padding: 8px 14px; border-radius: 10px;
+      font-size: 0.95rem; font-weight: 700; max-height: 54px; overflow: hidden;
+    }
+    .logo-badge { position: absolute; top: 14px; right: 14px; max-height: 48px; border-radius: 8px; }
+    canvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--border); background: #000; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .links a { display: inline-block; color: #93c5fd; text-decoration: none; margin-left: 14px; font-weight: 700; }
+    .status { font-size: 0.85rem; color: #6ee7b7; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🎬 استوديو يوتيوب الذكي</h1>
+      <p>من الفكرة إلى النشر — 4 خطوات متكاملة + تصدير فيديو حقيقي (WebM)</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <input type="text" id="apiKey" placeholder="مفتاح Gemini API (اختياري)" style="width:220px;margin:0;" />
+      <button class="btn secondary" onclick="saveState()">حفظ</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('step1', this)">1. السكريبت الذكي</button>
+      <button class="tab-btn" onclick="openTab('step2', this)">2. استوديو الصوت</button>
+      <button class="tab-btn" onclick="openTab('step3', this)">3. الهوية وتصدير الفيديو</button>
+      <button class="tab-btn" onclick="openTab('step4', this)">4. الغلاف والكابشن</button>
+    </div>
+
+    <section id="step1" class="panel active">
+      <h2>1. كاتب السكريبت الذكي</h2>
+      <p class="muted">اكتب عنوان الفيديو ثم اضغط توليد السكريبت (أو استخدم Gemini API إذا أدخلت مفتاحه)، أو انسخ البرومبت الأول.</p>
+      <div class="grid">
+        <div>
+          <label>عنوان / فكرة الفيديو</label>
+          <input type="text" id="videoTitle" placeholder="مثال: منطقة المطرية القاهرة" oninput="updatePreview()" />
+          <label>أسلوب الفيديو</label>
+          <select id="videoTone">
+            <option value="سريع وجذاب">سريع وجذاب (YouTube / Reels)</option>
+            <option value="تعليمي مبسط">تعليمي مبسط</option>
+            <option value="قصصي مشوق">قصصي مشوق</option>
+          </select>
+          <button class="btn primary" onclick="generateScript()">✨ توليد السكريبت</button>
+          <button class="btn secondary" onclick="copyText('prompt1')">📋 نسخ البرومبت الأول</button>
+          <div class="box">
+            <label>البرومبت الأول (جاهز للنسخ)</label>
+            <textarea id="prompt1" style="min-height:105px;">اكتب لي سكريبت فيديو يوتيوب كامل ومختصر حول: [عنوان الفيديو].
+قسّمه إلى:
+1) بداية جذابة (Hook) في أول 5 ثوانٍ.
+2) محتوى مرتب في نقاط واضحة وعملية.
+3) نهاية تشجع المشاهد على التفاعل والاشتراك.</textarea>
+          </div>
+        </div>
+        <div>
+          <label>السكريبت الناتج (قابل للتعديل)</label>
+          <textarea id="scriptOutput" style="min-height:280px;" oninput="updatePreview()"></textarea>
+          <button class="btn success" onclick="copyText('scriptOutput')">📋 نسخ السكريبت</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="step2" class="panel">
+      <h2>2. استوديو الصوت</h2>
+      <p class="muted">جرّب القراءة الصوتية داخل المتصفح، أو ارفع ملف صوتي (MP3 / WAV / M4A) ليُدمج مباشرةً عند تصدير الفيديو.</p>
+      <div class="links" style="margin-bottom:14px;">
+        <a href="https://aistudio.google.com/" target="_blank" rel="noopener">↗ Google AI Studio</a>
+        <a href="https://elevenlabs.io/" target="_blank" rel="noopener">↗ ElevenLabs</a>
+      </div>
+      <div class="grid">
+        <div class="box">
+          <h3>قراءة السكريبت عبر المتصفح (Web Speech)</h3>
+          <div class="waveform" id="waveBox">
+            <div class="bar" style="animation-delay:0.0s"></div>
+            <div class="bar" style="animation-delay:0.1s"></div>
+            <div class="bar" style="animation-delay:0.2s"></div>
+            <div class="bar" style="animation-delay:0.3s"></div>
+            <div class="bar" style="animation-delay:0.15s"></div>
+            <div class="bar" style="animation-delay:0.25s"></div>
+            <div class="bar" style="animation-delay:0.05s"></div>
+            <div class="bar" style="animation-delay:0.35s"></div>
+          </div>
+          <button class="btn primary" onclick="speakScript()">▶️ تشغيل القراءة</button>
+          <button class="btn secondary" onclick="stopSpeech()">⏹ إيقاف</button>
+        </div>
+        <div class="box">
+          <h3>رفع ملف صوتي جاهز (MP3 / WAV / M4A)</h3>
+          <input type="file" id="audioUpload" accept="audio/*" onchange="loadAudioFile(event)" />
+          <audio id="audioPlayer" controls style="width:100%;margin-top:12px;"></audio>
+        </div>
+      </div>
+    </section>
+
+    <section id="step3" class="panel">
+      <h2>3. هوية القناة ومعاينة وتصدير الفيديو (16:9)</h2>
+      <div class="grid">
+        <div>
+          <label>اسم القناة</label>
+          <input type="text" id="channelName" placeholder="مثال: استوديو المعرفة" oninput="updatePreview()" />
+          <label>اللون الأساسي</label>
+          <input type="color" id="brandColor" value="#ef4444" onchange="updatePreview()" style="width:100%;height:42px;border-radius:8px;border:none;margin-bottom:12px;" />
+          <label>رفع شعار القناة (Logo)</label>
+          <input type="file" id="logoUpload" accept="image/*" onchange="loadLogo(event)" />
+          <div class="box">
+            <label>البرومبت الثاني (لصناعة الفيديو والمونتاج)</label>
+            <textarea id="prompt2" style="min-height:105px;">استخدم الصوت المرفق مع اللوجو والألوان المحددة لهويتي البصرية، وجهّز فيديو يوتيوب بنسبة 16:9 مع ترجمة متزامنة (Subtitles) ومؤثرات حركية بسيطة وانتقالات ناعمة بين المشاهد.</textarea>
+            <button class="btn secondary" onclick="copyText('prompt2')">📋 نسخ البرومبت الثاني</button>
+          </div>
+        </div>
+        <div>
+          <div class="video-stage" id="videoStage">
+            <img id="previewLogo" class="logo-badge" style="display:none;" alt="Logo" />
+            <div id="previewTitle" style="font-size:1.45rem;font-weight:800;">منطقة المطرية القاهرة</div>
+            <div id="previewChannel" class="muted" style="margin-top:6px;">استوديو المعرفة</div>
+            <div class="subtitle-box" id="previewSubtitle">الترجمة المتزامنة ستظهر هنا أثناء تشغيل المعاينة...</div>
+          </div>
+          <div style="margin-top:12px;">
+            <button class="btn primary" onclick="playPreview()">▶️ معاينة المشاهد</button>
+            <button class="btn secondary" onclick="stopPreview()">⏹ إيقاف</button>
+            <button class="btn success" id="exportBtn" onclick="exportVideoWebM()">🎬 استخراج الفيديو (WebM)</button>
+          </div>
+          <div class="status" id="exportStatus"></div>
+          <video id="exportedVideo" controls style="width:100%;margin-top:10px;border-radius:12px;display:none;"></video>
+        </div>
+      </div>
+    </section>
+
+    <section id="step4" class="panel">
+      <h2>4. الغلاف (16:9) والكابشن والهاشتاجات</h2>
+      <div class="grid">
+        <div>
+          <label>النص الرئيسي على الغلاف</label>
+          <input type="text" id="thumbText" placeholder="مثال: منطقة المطرية القاهرة" oninput="drawThumbnail()" />
+          <label>النص الفرعي على الغلاف</label>
+          <input type="text" id="thumbSub" placeholder="من الفكرة للنشر بالذكاء الاصطناعي" oninput="drawThumbnail()" />
+          <button class="btn primary" onclick="drawThumbnail()">🎨 تحديث الغلاف</button>
+          <button class="btn success" onclick="downloadThumbnail()">⬇️ تحميل الغلاف PNG</button>
+          <div class="box">
+            <label>البرومبت الثالث (للغلاف والكابشن)</label>
+            <textarea id="prompt3" style="min-height:95px;">بناءً على السكريبت التالي، اقترح لي 3 أفكار لعناوين غلاف جذابة، واكتب كابشن مناسب لخوارزمية يوتيوب مع 10 هاشتاجات قوية.</textarea>
+            <button class="btn secondary" onclick="copyText('prompt3')">📋 نسخ البرومبت الثالث</button>
+          </div>
+        </div>
+        <div>
+          <canvas id="thumbCanvas" width="1280" height="720"></canvas>
+          <label style="margin-top:14px;">الكابشن والهاشتاجات</label>
+          <textarea id="captionOutput" style="min-height:110px;"></textarea>
+          <button class="btn primary" onclick="generateCaption()">✨ توليد الكابشن</button>
+          <button class="btn secondary" onclick="copyText('captionOutput')">📋 نسخ الكابشن</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let previewTimer = null;
+    let logoImg = null;
+    let audioFile = null;
+
+    function openTab(id, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      btn.classList.add('active');
+      if (id === 'step4') drawThumbnail();
+      if (id === 'step3') updatePreview();
+    }
+
+    function copyText(id) {
+      const el = document.getElementById(id);
+      navigator.clipboard?.writeText(el.value || el.innerText);
+      alert('تم النسخ بنجاح!');
+    }
+
+    function saveState() {
+      const data = {
+        apiKey: document.getElementById('apiKey').value,
+        videoTitle: document.getElementById('videoTitle').value,
+        scriptOutput: document.getElementById('scriptOutput').value,
+        channelName: document.getElementById('channelName').value,
+        brandColor: document.getElementById('brandColor').value,
+        thumbText: document.getElementById('thumbText').value,
+        thumbSub: document.getElementById('thumbSub').value,
+        captionOutput: document.getElementById('captionOutput').value
+      };
+      localStorage.setItem('yt_ai_studio_v2', JSON.stringify(data));
+      alert('تم حفظ الإعدادات محلياً.');
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem('yt_ai_studio_v2');
+      if (!raw) return;
+      try {
+        const d = JSON.parse(raw);
+        for (const k in d) {
+          const el = document.getElementById(k);
+          if (el && d[k]) el.value = d[k];
+        }
+      } catch (e) {}
+    }
+
+    async function generateScript() {
+      const title = document.getElementById('videoTitle').value.trim() || 'منطقة المطرية القاهرة';
+      const tone = document.getElementById('videoTone').value;
+      const apiKey = document.getElementById('apiKey').value.trim();
+
+      if (apiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `اكتب سكريبت فيديو يوتيوب قصير بأسلوب ${tone} عن "${title}" مقسماً إلى بداية جذابة ونقاط مرتبة وخاتمة تفاعلية.` }] }]
+            })
+          });
+          const json = await res.json();
+          const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) {
+            document.getElementById('scriptOutput').value = txt;
+            updatePreview();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      const script = `[البداية الجذابة - Hook]
+أهلاً بك في جولة سريعة ومختلفة حول "${title}" بأسلوب ${tone}.
+
+[النقطة الأولى]
+تاريخ عريق وحضور يومي نابض بالحياة في قلب القاهرة.
+
+[النقطة الثانية]
+سهولة الوصول والتفاصيل العملية التي تهم أي زائر أو ساكن.
+
+[الخاتمة التفاعلية]
+اكتب رأيك في التعليقات واشترك في القناة للمزيد!`;
+      document.getElementById('scriptOutput').value = script;
+      updatePreview();
+    }
+
+    function speakScript() {
+      const text = document.getElementById('scriptOutput').value.trim();
+      if (!text) return alert('ولّد السكريبت أولاً.');
+      stopSpeech();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ar-EG';
+      utter.onstart = () => document.getElementById('waveBox').classList.add('playing');
+      utter.onend = () => document.getElementById('waveBox').classList.remove('playing');
+      speechSynthesis.speak(utter);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      document.getElementById('waveBox').classList.remove('playing');
+    }
+
+    function loadAudioFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      audioFile = file;
+      document.getElementById('audioPlayer').src = URL.createObjectURL(file);
+    }
+
+    function loadLogo(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          logoImg = img;
+          const badge = document.getElementById('previewLogo');
+          badge.src = ev.target.result;
+          badge.style.display = 'block';
+          drawThumbnail();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updatePreview() {
+      const color = document.getElementById('brandColor').value;
+      const title = document.getElementById('videoTitle').value || 'منطقة المطرية القاهرة';
+      const channel = document.getElementById('channelName').value || 'استوديو المعرفة';
+      document.getElementById('previewTitle').innerText = title;
+      document.getElementById('previewChannel').innerText = channel;
+      document.getElementById('videoStage').style.background = `radial-gradient(circle at top right, ${color}55, #050814 70%)`;
+      if (!document.getElementById('thumbText').value) document.getElementById('thumbText').value = title;
+    }
+
+    function playPreview() {
+      stopPreview();
+      const lines = (document.getElementById('scriptOutput').value || 'أهلاً بك في استوديو يوتيوب الذكي').split(/\n+/).map(s => s.trim()).filter(Boolean);
+      let i = 0;
+      document.getElementById('previewSubtitle').innerText = lines[0];
+      previewTimer = setInterval(() => {
+        i = (i + 1) % lines.length;
+        document.getElementById('previewSubtitle').innerText = lines[i];
+      }, 2400);
+    }
+
+    function stopPreview() {
+      if (previewTimer) clearInterval(previewTimer);
+      previewTimer = null;
+    }
+
+    function drawFrame(ctx, w, h, title, channel, color, subtitle, t) {
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#0b0f19');
+      grad.addColorStop(1, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const pulse = 1 + Math.sin(t * 2.2) * 0.02;
+      ctx.save();
+      ctx.translate(w / 2, h / 2 - 40);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 74px Tahoma, Arial';
+      ctx.fillText(title, 0, 0);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 38px Tahoma, Arial';
+      ctx.fillText(channel, 0, 68);
+      ctx.restore();
+
+      if (logoImg) {
+        const lh = 90;
+        const lw = (logoImg.width / logoImg.height) * lh || 90;
+        ctx.drawImage(logoImg, w - lw - 36, 32, lw, lh);
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.78)';
+      ctx.fillRect(60, h - 145, w - 120, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 34px Tahoma, Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(subtitle.slice(0, 72), w / 2, h - 87);
+    }
+
+    async function exportVideoWebM() {
+      const status = document.getElementById('exportStatus');
+      const btn = document.getElementById('exportBtn');
+      if (typeof MediaRecorder === 'undefined') {
+        status.innerText = 'متصفحك لا يدعم MediaRecorder لتصدير الفيديو مباشرة. جرّب Chrome أو Edge.';
+        return;
+      }
+
+      btn.disabled = true;
+      status.innerText = 'جاري تجهيز واستخراج الفيديو...';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280;
+      canvas.height = 720;
+      const ctx = canvas.getContext('2d');
+      const stream = canvas.captureStream(30);
+
+      let audioCtx = null;
+      if (audioFile) {
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const arr = await audioFile.arrayBuffer();
+          const buf = await audioCtx.decodeAudioData(arr);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const dest = audioCtx.createMediaStreamDestination();
+          src.connect(dest);
+          src.connect(audioCtx.destination);
+          dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+          src.start();
+        } catch (e) {}
+      }
+
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const recorder = new MediaRecorder(stream, { mimeType: mime });
+      const chunks = [];
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+      const lines = (document.getElementById('scriptOutput').value || 'منطقة المطرية القاهرة — جولة سريعة').split(/\n+/).map(s => s.trim()).filter(Boolean);
+      const title = document.getElementById('videoTitle').value || 'منطقة المطرية القاهرة';
+      const channel = document.getElementById('channelName').value || 'استوديو المعرفة';
+      const color = document.getElementById('brandColor').value || '#ef4444';
+
+      const durationSec = Math.min(18, Math.max(6, lines.length * 3));
+      const start = performance.now();
+
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const vid = document.getElementById('exportedVideo');
+        vid.src = url;
+        vid.style.display = 'block';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'youtube_story_video.webm';
+        a.click();
+
+        status.innerText = 'تم استخراج الفيديو وتحميله بنجاح (youtube_story_video.webm).';
+        btn.disabled = false;
+        if (audioCtx) audioCtx.close().catch(() => {});
+      };
+
+      recorder.start();
+      const interval = setInterval(() => {
+        const elapsed = (performance.now() - start) / 1000;
+        const idx = Math.min(lines.length - 1, Math.floor(elapsed / 3));
+        drawFrame(ctx, canvas.width, canvas.height, title, channel, color, lines[idx] || title, elapsed);
+        if (elapsed >= durationSec) {
+          clearInterval(interval);
+          recorder.stop();
+        }
+      }, 33);
+    }
+
+    function drawThumbnail() {
+      const canvas = document.getElementById('thumbCanvas');
+      const ctx = canvas.getContext('2d');
+      const color = document.getElementById('brandColor').value || '#ef4444';
+      const mainText = document.getElementById('thumbText').value || 'منطقة المطرية القاهرة';
+      const subText = document.getElementById('thumbSub').value || 'من الفكرة للنشر بالذكاء الاصطناعي';
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#0b0f19');
+      grad.addColorStop(1, color);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.48)';
+      ctx.fillRect(60, 120, 1160, 480);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 80px Tahoma, Arial';
+      ctx.fillText(mainText, canvas.width / 2, 335);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 42px Tahoma, Arial';
+      ctx.fillText(subText, canvas.width / 2, 435);
+
+      if (logoImg) {
+        ctx.drawImage(logoImg, canvas.width - 170, 36, 120, 120);
+      }
+    }
+
+    function downloadThumbnail() {
+      drawThumbnail();
+      const link = document.createElement('a');
+      link.download = 'youtube-thumbnail.png';
+      link.href = document.getElementById('thumbCanvas').toDataURL('image/png');
+      link.click();
+    }
+
+    function generateCaption() {
+      const title = document.getElementById('videoTitle').value || 'منطقة المطرية القاهرة';
+      document.getElementById('captionOutput').value =
+        `${title}\n\nجولة سريعة ومعلومات عملية حول ${title} تم إعدادها وإخراجها بأدوات الذكاء الاصطناعي.\n\n#القاهرة #المطرية #يوتيوب #الذكاء_الاصطناعي #صناعة_المحتوى`;
+      saveState();
+    }
+
+    loadState();
+    updatePreview();
+    drawThumbnail();
+  </script>
+</body>
+</html>
